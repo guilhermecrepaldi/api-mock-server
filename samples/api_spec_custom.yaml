@@ -1,0 +1,38 @@
+# Spec customizada para testes internos
+# Menos endpoints, mais variacoes de status code
+
+endpoints:
+  - method: GET
+    path: /status/ok
+    status: 200
+    body:
+      message: "Operacao concluida"
+      code: "OK"
+
+  - method: GET
+    path: /status/notfound
+    status: 404
+    body:
+      error: "Recurso nao encontrado"
+      code: "NOT_FOUND"
+
+  - method: GET
+    path: /status/error
+    status: 500
+    body:
+      error: "Erro interno do servidor"
+      code: "INTERNAL_ERROR"
+      trace_id: "{{random_uuid}}"
+
+  - method: POST
+    path: /echo
+    status: 200
+    body:
+      method: "POST"
+      echo: "{{mensagem}}"
+      recebido_em: "{{now}}"
+    validation:
+      required:
+        - mensagem
+      types:
+        mensagem: string

@@ -1,0 +1,130 @@
+# api_mock_server - Spec de exemplo com 5 endpoints
+# Autor: Guilherme Crepaldi
+
+endpoints:
+  # Health check
+  - method: GET
+    path: /health
+    status: 200
+    headers:
+      Content-Type: application/json
+    body:
+      status: "ok"
+      service: "api-mock-server"
+      timestamp: "{{now}}"
+      version: "1.0.0"
+
+  # Lista de usuarios
+  - method: GET
+    path: /users
+    status: 200
+    headers:
+      Content-Type: application/json
+      X-Total-Count: "3"
+    body:
+      users:
+        - id: 1
+          nome: "Joao Silva"
+          email: "joao@exemplo.com"
+          ativo: true
+        - id: 2
+          nome: "Maria Santos"
+          email: "maria@exemplo.com"
+          ativo: true
+        - id: 3
+          nome: "Pedro Oliveira"
+          email: "pedro@exemplo.com"
+          ativo: false
+      total: 3
+      pagina: 1
+
+  # Criar usuario
+  - method: POST
+    path: /users
+    status: 201
+    headers:
+      Content-Type: application/json
+    body:
+      id: "{{random_int}}"
+      nome: "{{nome}}"
+      email: "{{email}}"
+      criado_em: "{{now}}"
+      ativo: true
+    validation:
+      required:
+        - nome
+        - email
+      types:
+        nome: string
+        email: string
+
+  # Lista de produtos
+  - method: GET
+    path: /products
+    status: 200
+    delay: 100  # delay especifico pra esse endpoint
+    headers:
+      Content-Type: application/json
+    body:
+      products:
+        - id: "PROD-001"
+          nome: "Notebook X1"
+          preco: 4999.90
+          categoria: "Eletronicos"
+          em_estoque: true
+        - id: "PROD-002"
+          nome: "Mouse Bluetooth"
+          preco: 89.90
+          categoria: "Acessorios"
+          em_estoque: true
+        - id: "PROD-003"
+          nome: "Teclado Mecanico"
+          preco: 299.90
+          categoria: "Acessorios"
+          em_estoque: false
+      total: 3
+
+  # Autenticacao
+  - method: POST
+    path: /auth/login
+    status: 200
+    headers:
+      Content-Type: application/json
+    body:
+      token: "{{random_uuid}}"
+      tipo: "Bearer"
+      expira_em: 3600
+      usuario:
+        id: 1
+        nome: "{{random_name}}"
+        perfil: "admin"
+    validation:
+      required:
+        - username
+        - password
+      types:
+        username: string
+        password: string
+
+  # Criar pedido
+  - method: POST
+    path: /orders
+    status: 201
+    delay:
+      min: 200
+      max: 500
+    headers:
+      Content-Type: application/json
+    body:
+      pedido_id: "ORD-{{random_int}}"
+      status: "criado"
+      items: "{{itens}}"
+      total: "{{total}}"
+      criado_em: "{{now}}"
+    validation:
+      required:
+        - itens
+        - total
+      types:
+        itens: number
+        total: number
