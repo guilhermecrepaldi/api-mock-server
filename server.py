@@ -3,6 +3,8 @@ server.py - Servidor HTTP Flask que atende requests mockados
 Autor: Guilherme Crepaldi
 """
 
+import json
+import sys
 from flask import Flask, request, jsonify, Response
 from core.router import load_spec, find_route
 from core.response_builder import build_response
@@ -23,6 +25,7 @@ class MockServer:
         self.endpoints = load_spec(spec_path)
         self._register_routes()
         self._register_cors()
+        self._register_dashboard()
 
         print(f"[MockServer] {len(self.endpoints)} endpoints carregados")
 
@@ -33,8 +36,32 @@ class MockServer:
         def add_cors(response):
             response.headers["Access-Control-Allow-Origin"] = ", ".join(CORS_ORIGINS)
             response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS"
-            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Requested-With"
             return response
+
+    def _register_dashboard(self):
+        """Registra uma rota /__admin pra ver status do mock server."""
+
+        @self.app.route("/__admin", methods=["GET"])
+        def admin_dashboard():
+            total_ep = len(self.endpoints)
+            methods = {}
+            for ep in self.endpoints:
+                m = ep.get("method", "GET").upper()
+                methods[m] = methods.get(m, 0) + 1
+
+            return jsonify({
+                "server": "api-mock-server",
+                "version": "1.0.0",
+                "spec": self.spec_path,
+                "global_delay_ms": self.global_delay,
+                "endpoints_count": total_ep,
+                "endpoints_by_method": methods,
+                "endpoints": [
+                    {"method": ep.get("method", "GET"), "path": ep.get("path"), "status": ep.get("status")}
+                    for ep in self.endpoints
+                ]
+            })
 
     def _register_routes(self):
         """
@@ -49,6 +76,14 @@ class MockServer:
         @self.app.route("/", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"])
         def root():
             return self._handle_request(request.method, "/")
+
+    def reload_spec(self, spec_path: str = None):
+        """Recarrega a spec sem reiniciar o servidor."""
+        path = spec_path or self.spec_path
+        print(f"[MockServer] Recarregando spec: {path}")
+        self.endpoints = load_spec(path)
+        self.spec_path = path
+        print(f"[MockServer] {len(self.endpoints)} endpoints carregados apos reload")
 
     def _handle_request(self, method: str, path: str):
         """
@@ -108,7 +143,22 @@ def start_server(spec_path: str, host: str, port: int, global_delay: int = 0):
     try:
         from waitress import serve
         print(f"[api-mock-server] Servidor rodando em http://{host}:{port}")
+        print(f"[api-mock-server] Admin: http://{host}:{port}/__admin")
         serve(server.app, host=host, port=port)
     except ImportError:
         print("[api-mock-server] waitress nao disponivel, usando dev server do Flask")
         server.app.run(host=host, port=port, debug=DEBUG_MODE)
+
+
+if __name__ == "__main__":
+    # Teste rapido: python server.py --port 4000
+    # TODO: melhorar isso
+    port = 3000
+    spec = "samples/api_spec.yaml"
+    if len(sys.argv) > 1:
+        for i, arg in enumerate(sys.argv):
+            if arg == "--port" and i + 1 < len(sys.argv):
+                port = int(sys.argv[i + 1])
+            if arg == "--spec" and i + 1 < len(sys.argv):
+                spec = sys.argv[i + 1]
+    start_server(spec, "0.0.0.0", port, 0)
