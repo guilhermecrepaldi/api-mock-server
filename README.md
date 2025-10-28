@@ -6,10 +6,12 @@ Ideal for frontend development, integration testing, and API prototyping without
 ## Features
 
 - **YAML/JSON Specs** — Define endpoints, responses, headers, and status codes in a single config file
-- **Dynamic Variables** — Templates with `{{now}}`, `{{random_int}}`, `{{random_uuid}}`, and request-body injection
+- **Dynamic Variables** — Templates with `{{now}}`, `{{random_int}}`, `{{random_uuid}}`, `{{random_cpf}}`, and request-body injection
 - **Configurable Latency** — Simulate real-world network delays per-endpoint or globally
 - **CORS Enabled** — Ready to use from any browser-based frontend
-- **Request Validation** — Basic required-fields and type checking for POST/PUT/PATCH endpoints
+- **Request Validation** — Required-fields and type checking for POST/PUT/PATCH endpoints
+- **Admin Dashboard** — Visit `http://localhost:3000/__admin` to inspect loaded endpoints
+- **Live Spec Reload** — Update endpoint definitions without restarting
 - **Multiple Specs** — Load different specs for different environments
 
 ## Installation
@@ -28,12 +30,12 @@ python main.py --spec samples/api_spec.yaml --port 3000
 
 ### Available Options
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--spec` | `samples/api_spec.yaml` | Path to YAML/JSON spec file |
-| `--port` | `3000` | Server port |
-| `--host` | `0.0.0.0` | Server host |
-| `--delay` | `0` | Global artificial delay in ms |
+| Flag     | Default                  | Description                  |
+|----------|--------------------------|------------------------------|
+| `--spec` | `samples/api_spec.yaml`  | Path to YAML/JSON spec file  |
+| `--port` | `3000`                   | Server port                  |
+| `--host` | `0.0.0.0`                | Server host                  |
+| `--delay`| `0`                      | Global artificial delay in ms |
 
 ### Testing Endpoints
 
@@ -49,13 +51,8 @@ curl -X POST http://localhost:3000/users \
   -H "Content-Type: application/json" \
   -d '{"nome": "Jane Doe", "email": "jane@example.com"}'
 
-# List products (with 100ms delay)
-curl http://localhost:3000/products
-
-# Auth login
-curl -X POST http://localhost:3000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username": "admin", "password": "secret"}'
+# Admin dashboard
+curl http://localhost:3000/__admin
 ```
 
 ## Spec Format
@@ -80,14 +77,33 @@ Each spec file contains a list of `endpoints`. Each endpoint has:
 
 ### Built-in Template Variables
 
-| Variable | Description |
-|----------|-------------|
-| `{{now}}` | Current ISO timestamp |
-| `{{timestamp}}` | Unix timestamp |
-| `{{random_int}}` | Random 6-digit integer |
-| `{{random_uuid}}` | Fake UUID |
-| `{{random_name}}` | Random Brazilian name |
-| `{{variable}}` | Value from request body (POST/PUT) |
+| Variable          | Description                    |
+|-------------------|--------------------------------|
+| `{{now}}`         | Current ISO timestamp          |
+| `{{now_date}}`    | Current date (YYYY-MM-DD)      |
+| `{{timestamp}}`   | Unix timestamp                 |
+| `{{random_int}}`  | Random 6-digit integer         |
+| `{{random_uuid}}` | Fake UUID                      |
+| `{{random_cpf}}`  | Fake valid CPF number          |
+| `{{random_name}}` | Random Brazilian name          |
+| `{{random_email}}`| Random email address           |
+| `{{variable}}`    | Value from request body        |
+
+### Per-Endpoint Delay
+
+You can set a fixed delay or a random range:
+
+```yaml
+- method: POST
+  path: /orders
+  delay: 300                      # fixed 300ms
+
+- method: GET
+  path: /slow-endpoint
+  delay:
+    min: 100
+    max: 500                      # random between 100-500ms
+```
 
 ## Sample Specs
 
@@ -100,7 +116,7 @@ Each spec file contains a list of `endpoints`. Each endpoint has:
 api-mock-server/
 ├── main.py                 # CLI entry point
 ├── config.py               # Global configuration
-├── server.py               # Flask HTTP server
+├── server.py               # Flask HTTP server (with admin dashboard)
 ├── core/
 │   ├── router.py           # YAML parsing & route matching
 │   ├── response_builder.py # Template engine & response assembly
@@ -119,13 +135,9 @@ api-mock-server/
 pytest tests/ -v
 ```
 
-## Roadmap
+## Contributing
 
-- [ ] Parameterized routes (`/users/:id`)
-- [ ] Query parameter support
-- [ ] Response recording/replay
-- [ ] Webhook simulation
-- [ ] OpenAPI/Swagger import
+PRs are welcome. Keep the code organic — mix of pt-br and english is intentional.
 
 ## License
 
